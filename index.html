@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skate Your Own Adventure: Webster Village Edition</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+:root{--ash:#1a1a1e;--chalk:#f0ede6;--yellow:#f5c518;--red:#e8372a;--blue:#2a6dd9;--green:#27ae60;--orange:#e67e22;--tag:#ff6b35;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--ash);color:var(--chalk);font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden;}
+#title-screen{position:fixed;inset:0;background:#080810;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;overflow:hidden;padding:20px;}
+.title-bg{position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 38px,rgba(245,197,24,.025) 38px,rgba(245,197,24,.025) 39px);}
+.tc{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:480px;}
+.game-logo{font-family:'Permanent Marker',cursive;font-size:clamp(1.8rem,6vw,3.8rem);color:var(--yellow);text-shadow:4px 4px 0 #7a5e00,8px 8px 0 rgba(0,0,0,.5);line-height:1.1;text-align:center;animation:lw 3s ease-in-out infinite;}
+@keyframes lw{0%,100%{transform:rotate(-1deg);}50%{transform:rotate(1deg);}}
+.gsub{font-size:.75rem;color:var(--tag);letter-spacing:3px;text-transform:uppercase;text-align:center;}
+.skater-big{font-size:3.8rem;animation:sp 1.8s ease-in-out infinite alternate;}
+@keyframes sp{from{transform:translateX(-12px) rotate(-4deg);}to{transform:translateX(12px) rotate(4deg);}}
+.fw{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;}
+.fw label{font-size:.68rem;letter-spacing:3px;color:var(--yellow);text-transform:uppercase;}
+.fw input{background:#141420;border:2px solid var(--yellow);color:var(--chalk);font-family:'Space Mono',monospace;font-size:1rem;padding:9px 18px;border-radius:3px;text-align:center;width:min(260px,90%);outline:none;}
+.fw input:focus{border-color:var(--tag);}
+.style-sec{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%;}
+.style-sec label{font-size:.68rem;letter-spacing:3px;color:var(--yellow);text-transform:uppercase;}
+.style-btns{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;}
+.sbtn2{background:#141420;border:2px solid #383838;color:var(--chalk);padding:7px 13px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.72rem;transition:all .2s;}
+.sbtn2:hover,.sbtn2.sel{border-color:var(--yellow);color:var(--yellow);background:#1e1e08;}
+.sbtn2 .si{display:block;font-size:1.2rem;margin-bottom:2px;}
+.drop-btn{background:var(--yellow);color:#111;border:none;font-family:'Permanent Marker',cursive;font-size:1.2rem;padding:12px 44px;cursor:pointer;border-radius:3px;transition:all .2s;box-shadow:4px 4px 0 #7a5e00;margin-top:4px;}
+.drop-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #7a5e00;}
+.drop-btn:disabled{opacity:.35;cursor:default;transform:none;}
+#game{display:none;flex-direction:column;min-height:100vh;max-width:1000px;margin:0 auto;padding:9px;gap:7px;}
+#sbar{background:#080810;border:2px solid #252530;border-radius:4px;padding:7px 13px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;}
+.snd{font-family:'Permanent Marker',cursive;color:var(--yellow);font-size:1.05rem;}
+.ssd{font-size:.65rem;color:var(--tag);}
+.stat-bars{display:flex;gap:11px;align-items:center;flex-wrap:wrap;}
+.bw{display:flex;align-items:center;gap:5px;}
+.bl{font-size:.6rem;color:#666;min-width:28px;}
+.bo{width:82px;height:6px;background:#151518;border-radius:3px;overflow:hidden;}
+.bi{height:100%;border-radius:3px;transition:width .4s;}
+.rb{background:linear-gradient(90deg,#f5c518,#e67e22);}
+.sb{background:linear-gradient(90deg,#27ae60,#2ecc71);}
+.hb{background:linear-gradient(90deg,#e8372a,#ff6b6b);}
+.bt{font-size:.6rem;color:#666;min-width:26px;}
+.top-stats{display:flex;gap:9px;align-items:center;flex-wrap:wrap;}
+.chip{font-size:.68rem;color:var(--chalk);background:#141418;padding:3px 7px;border-radius:3px;border:1px solid #2a2a30;}
+.chip span{color:var(--yellow);font-weight:bold;}
+.tc2{font-size:.68rem;color:var(--chalk);}
+#map-area{display:grid;grid-template-columns:1fr 295px;gap:7px;}
+@media(max-width:660px){#map-area{grid-template-columns:1fr;}}
+#map-con{background:#080810;border:2px solid #252530;border-radius:4px;position:relative;overflow:hidden;aspect-ratio:4/3;}
+#map-svg{width:100%;height:100%;display:block;}
+#side{display:flex;flex-direction:column;gap:7px;}
+#spot-panel{background:#080810;border:2px solid #252530;border-radius:4px;padding:11px;display:flex;flex-direction:column;gap:7px;}
+.shdr{display:flex;justify-content:space-between;align-items:flex-start;gap:5px;}
+.snm{font-family:'Permanent Marker',cursive;font-size:.95rem;color:var(--yellow);line-height:1.2;flex:1;}
+.badge{font-size:.58rem;padding:2px 6px;border-radius:2px;white-space:nowrap;font-weight:bold;text-transform:uppercase;letter-spacing:1px;}
+.b-sp{background:var(--green);color:#fff;}.b-st{background:var(--blue);color:#fff;}.b-gp{background:var(--orange);color:#fff;}
+.b-rl{background:var(--red);color:#fff;}.b-pl{background:#9b59b6;color:#fff;}.b-sc{background:#444;color:#fff;}
+.b-hq{background:#c0392b;color:#fff;}.b-fd{background:#16a085;color:#fff;}.b-sx{background:#8e44ad;color:#fff;}
+.sart{width:100%;height:105px;border-radius:3px;border:1px solid #252530;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.sdesc{font-size:.72rem;line-height:1.65;color:#bbb;}
+.smeta{display:flex;flex-direction:column;gap:3px;}
+.mr{display:flex;gap:4px;align-items:flex-start;font-size:.65rem;}
+.ml{color:#666;min-width:50px;flex-shrink:0;}
+.mv{color:var(--chalk);}.mv.danger{color:var(--red);}.mv.safe{color:var(--green);}.mv.warn{color:var(--orange);}
+.sacts{display:flex;flex-wrap:wrap;gap:5px;}
+.spbtn{flex:1;min-width:75px;background:#0e0e14;border:2px solid #2a2a30;color:var(--chalk);padding:6px 7px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.68rem;transition:all .15s;text-align:center;}
+.spbtn:hover:not(:disabled){border-color:var(--yellow);color:var(--yellow);}
+.spbtn:disabled{opacity:.28;cursor:default;}
+.spbtn.primary{border-color:var(--yellow);color:var(--yellow);}
+#move-panel{background:#080810;border:2px solid #252530;border-radius:4px;padding:9px;display:flex;flex-direction:column;gap:5px;}
+.mtitle{font-size:.6rem;color:#666;letter-spacing:2px;text-transform:uppercase;}
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:3px;}
+.mbtn{background:#0e0e14;border:2px solid #252530;color:var(--chalk);padding:7px 3px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.65rem;transition:all .15s;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mbtn:hover:not(:disabled){border-color:var(--yellow);color:var(--yellow);}
+.mbtn:disabled{opacity:.15;cursor:default;}
+#mn{grid-column:2;grid-row:1;}#mw{grid-column:1;grid-row:2;}
+#mc{grid-column:2;grid-row:2;background:transparent;border-color:transparent;font-size:.58rem;color:#333;cursor:default;}
+#me{grid-column:3;grid-row:2;}#ms{grid-column:2;grid-row:3;}
+#crew-panel{background:#080810;border:2px solid #252530;border-radius:4px;padding:9px;display:flex;flex-direction:column;gap:5px;}
+.ctitle{font-size:.6rem;color:#666;letter-spacing:2px;text-transform:uppercase;}
+.clist{display:flex;flex-wrap:wrap;gap:4px;}
+.cc{font-size:.65rem;padding:2px 7px;border-radius:2px;border:1px solid #2a2a30;color:var(--chalk);background:#0e0e14;}
+.cc.on{border-color:var(--green);color:var(--green);}
+#log-panel{background:#080810;border:2px solid #252530;border-radius:4px;overflow:hidden;}
+.lhdr{background:#0e0e14;padding:5px 11px;font-size:.6rem;color:#666;letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid #252530;}
+#log-scroll{height:100px;overflow-y:auto;padding:6px 11px;display:flex;flex-direction:column;gap:2px;}
+.ll{font-size:.74rem;line-height:1.4;}
+.ll.trick{color:var(--yellow);}.ll.story{color:#aaa;font-style:italic;}.ll.crew{color:var(--green);}
+.ll.cop{color:var(--red);font-weight:bold;}.ll.win{color:var(--yellow);font-weight:bold;}
+.ll.warn{color:var(--orange);}.ll.sys{color:var(--tag);}
+#ev-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:200;}
+#ev-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:24px 28px;max-width:450px;width:90%;display:flex;flex-direction:column;gap:11px;box-shadow:0 0 40px rgba(245,197,24,.18);}
+.ei{font-size:2rem;text-align:center;}
+.et{font-family:'Permanent Marker',cursive;font-size:1.3rem;color:var(--yellow);text-align:center;}
+.ed{font-size:.8rem;line-height:1.7;color:#bbb;}
+.echoices{display:flex;flex-direction:column;gap:6px;}
+.ech{background:#0e0e14;border:2px solid #333;color:var(--chalk);padding:9px 13px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.76rem;transition:all .2s;text-align:left;}
+.ech:hover{border-color:var(--yellow);color:var(--yellow);}
+.ech.green{border-color:var(--green);color:var(--green);}
+#cop-chase{position:fixed;inset:0;background:#050510;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:300;gap:13px;padding:20px;}
+.ct{font-family:'Permanent Marker',cursive;font-size:clamp(1.6rem,5vw,2.8rem);color:var(--red);animation:cf .4s infinite alternate;text-align:center;}
+@keyframes cf{from{opacity:1;}to{opacity:.55;}}
+.cd{font-size:.8rem;color:#aaa;text-align:center;max-width:380px;line-height:1.7;}
+.ctrack{width:min(480px,95vw);height:52px;background:#0e0e14;border:2px solid #2a2a30;border-radius:4px;position:relative;overflow:hidden;}
+.csk{position:absolute;top:50%;transform:translateY(-50%);font-size:1.6rem;transition:left .22s ease;}
+.ccop{position:absolute;top:50%;transform:translateY(-50%);font-size:1.4rem;transition:left .22s ease;}
+.cfin{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:1.2rem;}
+.cmeter{width:min(480px,95vw);display:flex;align-items:center;gap:8px;}
+.cml{font-size:.65rem;color:#666;min-width:44px;}
+.cbo{flex:1;height:6px;background:#151518;border-radius:3px;overflow:hidden;}
+.cbi{height:100%;background:var(--red);border-radius:3px;transition:width .22s;}
+.cbtns{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;}
+.cbtn{background:#0e0e14;border:2px solid #2a2a30;color:var(--chalk);padding:9px 20px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.76rem;transition:all .2s;}
+.cbtn:hover{border-color:var(--yellow);color:var(--yellow);}
+.cbtn.pump{border-color:var(--red);color:var(--red);animation:pb .8s infinite alternate;}
+@keyframes pb{from{box-shadow:0 0 4px rgba(232,55,42,.3);}to{box-shadow:0 0 14px rgba(232,55,42,.7);}}
+#comp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:250;}
+#comp-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:22px;max-width:460px;width:90%;display:flex;flex-direction:column;gap:11px;}
+.comptitle{font-family:'Permanent Marker',cursive;font-size:1.5rem;color:var(--yellow);text-align:center;}
+.comprun{background:#0e0e14;border:1px solid #252530;border-radius:4px;padding:9px;display:flex;flex-direction:column;gap:5px;}
+.rrow{display:flex;justify-content:space-between;font-size:.74rem;padding:3px 6px;background:#0e0e14;border-radius:3px;}
+#lu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:400;}
+#lu-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:24px;max-width:400px;width:90%;text-align:center;display:flex;flex-direction:column;gap:10px;animation:lp .4s ease;}
+@keyframes lp{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+.lutitle{font-family:'Permanent Marker',cursive;font-size:1.8rem;color:var(--yellow);}
+.upg-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.ubtn{background:#0e0e14;border:2px solid #2a2a30;color:var(--chalk);padding:9px 11px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.7rem;transition:all .2s;flex:1;min-width:100px;}
+.ubtn:hover{border-color:var(--yellow);color:var(--yellow);transform:translateY(-2px);}
+#ridgecrest-unlock{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:600;gap:18px;padding:24px;}
+.ru-title{font-family:'Permanent Marker',cursive;font-size:clamp(1.8rem,6vw,3.5rem);color:var(--yellow);text-align:center;text-shadow:0 0 40px rgba(245,197,24,.6);animation:lw 3s infinite;}
+.ru-text{font-size:.88rem;color:#ccc;text-align:center;max-width:480px;line-height:1.8;white-space:pre-line;}
+.ru-emoji{font-size:3.5rem;animation:sp 2s ease-in-out infinite alternate;}
+.ru-sub{font-size:.7rem;color:var(--tag);letter-spacing:3px;text-transform:uppercase;}
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.93);display:none;align-items:center;justify-content:center;z-index:500;}
+#modal-box{background:#080810;border:3px solid var(--red);border-radius:5px;padding:24px;max-width:400px;width:90%;text-align:center;display:flex;flex-direction:column;gap:11px;}
+#modal-box.win{border-color:var(--yellow);}
+#mtitle{font-family:'Permanent Marker',cursive;font-size:1.8rem;color:var(--red);}
+#modal-box.win #mtitle{color:var(--yellow);}
+#mmsg{font-size:.8rem;color:#bbb;line-height:1.65;white-space:pre-line;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:#080810;}::-webkit-scrollbar-thumb{background:#252530;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div id="title-screen">
+  <div class="title-bg"></div>
+  <div class="tc">
+    <div class="skater-big">&#x1F6F9;</div>
+    <div class="game-logo">Skate Your<br>Own Adventure</div>
+    <div class="gsub">Webster Village Edition</div>
+    <div class="fw">
+      <label>Your Name</label>
+      <input type="text" id="skater-name" maxlength="16" placeholder="Enter name..." autocomplete="off">
+    </div>
+    <div class="style-sec">
+      <label>Style</label>
+      <div class="style-btns">
+        <button class="sbtn2" data-style="Street" onclick="pickStyle(this)"><span class="si">&#x1F3D9;</span>Street</button>
+        <button class="sbtn2" data-style="Tech"   onclick="pickStyle(this)"><span class="si">&#x1F527;</span>Tech</button>
+        <button class="sbtn2" data-style="Vert"   onclick="pickStyle(this)"><span class="si">&#x1F53C;</span>Vert</button>
+        <button class="sbtn2" data-style="Cruiser" onclick="pickStyle(this)"><span class="si">&#x1F30A;</span>Cruiser</button>
+      </div>
+    </div>
+    <button class="drop-btn" id="start-btn" onclick="startGame()" disabled>Drop In &#x1F6F9;</button>
+  </div>
+</div>
+
+<div id="game">
+  <div id="sbar">
+    <div><div class="snd" id="name-disp">Skater</div><div class="ssd" id="style-disp">Street Skater</div></div>
+    <div class="stat-bars">
+      <div class="bw"><span class="bl">REP</span><div class="bo"><div class="bi rb" id="rep-bar" style="width:5%"></div></div><span class="bt" id="rep-txt">10</span></div>
+      <div class="bw"><span class="bl">STA</span><div class="bo"><div class="bi sb" id="sta-bar" style="width:100%"></div></div><span class="bt" id="sta-txt">100</span></div>
+      <div class="bw"><span class="bl">HYPE</span><div class="bo"><div class="bi hb" id="hyp-bar" style="width:0%"></div></div><span class="bt" id="hyp-txt">0</span></div>
+    </div>
+    <div class="top-stats">
+      <div class="chip">&#x1F4B0; <span id="cash-disp">$0</span></div>
+      <div class="chip">&#x1F3C6; <span id="trophies-disp">0</span></div>
+      <div class="chip">&#x2B50; <span id="tricks-disp">0</span></div>
+    </div>
+    <div class="tc2" id="time-disp">12:00 PM</div>
+  </div>
+
+  <div id="map-area">
+    <div id="map-con">
+      <svg id="map-svg" viewBox="0 0 600 450" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="450" fill="#090912"/>
+        <rect x="15" y="60" width="55" height="320" fill="#0a140a" opacity=".6" rx="2"/>
+        <text x="42" y="230" fill="#1a3a1a" font-size="5.5" font-family="monospace" transform="rotate(90,42,230)">BIKE PATH</text>
+        <rect x="0" y="72" width="600" height="22" fill="#1e1e24"/>
+        <line x1="0" y1="83" x2="600" y2="83" stroke="#f5c518" stroke-width="1.2" stroke-dasharray="10,7" opacity=".6"/>
+        <text x="8" y="81" fill="#555" font-size="6" font-family="monospace">HOLT ROAD</text>
+        <rect x="0" y="210" width="600" height="24" fill="#222228"/>
+        <line x1="0" y1="222" x2="600" y2="222" stroke="#f5c518" stroke-width="1.1" stroke-dasharray="10,7" opacity=".55"/>
+        <text x="8" y="220" fill="#555" font-size="6" font-family="monospace">RIDGE ROAD</text>
+        <rect x="0" y="335" width="600" height="16" fill="#1a1a20"/>
+        <text x="8" y="346" fill="#444" font-size="5.5" font-family="monospace">BASKET RD</text>
+        <rect x="78" y="0" width="18" height="450" fill="#1a1a20"/>
+        <line x1="87" y1="0" x2="87" y2="450" stroke="#444" stroke-width=".8" stroke-dasharray="7,5" opacity=".5"/>
+        <text x="79" y="200" fill="#444" font-size="5.5" font-family="monospace" transform="rotate(90,79,200)">NINE MILE PT RD</text>
+        <rect x="330" y="0" width="16" height="450" fill="#1a1a20"/>
+        <line x1="338" y1="0" x2="338" y2="450" stroke="#444" stroke-width=".8" stroke-dasharray="7,5" opacity=".45"/>
+        <text x="331" y="200" fill="#444" font-size="5.5" font-family="monospace" transform="rotate(90,331,200)">SCHLEGEL RD</text>
+        <rect x="205" y="0" width="13" height="220" fill="#141418"/>
+        <rect x="460" y="72" width="13" height="90" fill="#141418"/>
+        <text x="462" y="148" fill="#333" font-size="5" font-family="monospace" transform="rotate(90,462,148)">EBNER DR</text>
+        <rect x="78" y="210" width="18" height="24" fill="#2a2a10" stroke="#f5c518" stroke-width="1.2" opacity=".7"/>
+        <rect x="15" y="300" width="62" height="34" fill="#0e1a0e" stroke="#1a2a1a" stroke-width="1" rx="2"/>
+        <text x="46" y="323" text-anchor="middle" fill="#2a4a2a" font-size="5" font-family="monospace">COUNTRY MANOR</text>
+        <g id="spot-markers"></g>
+        <circle id="pl-shadow" cx="190" cy="226" r="11" fill="rgba(0,0,0,.45)"/>
+        <text id="pl-emoji" x="190" y="222" text-anchor="middle" dominant-baseline="central" font-size="14">&#x1F6F9;</text>
+        <text id="loc-label" x="300" y="440" text-anchor="middle" fill="#f5c518" font-size="7" font-family="monospace" font-weight="bold"></text>
+      </svg>
+    </div>
+
+    <div id="side">
+      <div id="spot-panel">
+        <div class="shdr">
+          <div class="snm" id="spot-name">Old Church Skates</div>
+          <div class="badge b-hq" id="spot-badge">HQ</div>
+        </div>
+        <div class="sart" id="spot-art"></div>
+        <div class="sdesc" id="spot-desc">Home base.</div>
+        <div class="smeta" id="spot-meta"></div>
+        <div class="sacts" id="spot-acts"></div>
+      </div>
+      <div id="move-panel">
+        <div class="mtitle">Move</div>
+        <div class="mgrid">
+          <button class="mbtn" id="mn" onclick="movePlayer('n')">&#x25B2; N</button>
+          <button class="mbtn" id="mw" onclick="movePlayer('w')">&#x25C4; W</button>
+          <div class="mbtn" id="mc">[YOU]</div>
+          <button class="mbtn" id="me" onclick="movePlayer('e')">E &#x25BA;</button>
+          <button class="mbtn" id="ms" onclick="movePlayer('s')">&#x25BC; S</button>
+        </div>
+      </div>
+      <div id="crew-panel">
+        <div class="ctitle">Crew</div>
+        <div class="clist" id="crew-list"><div class="cc">No crew yet</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="log-panel">
+    <div class="lhdr">&#x1F4DF; Session Log</div>
+    <div id="log-scroll"></div>
+  </div>
+</div>
+
+<div id="ev-overlay">
+  <div id="ev-box">
+    <div class="ei" id="ei"></div>
+    <div class="et" id="et"></div>
+    <div class="ed" id="ed"></div>
+    <div class="echoices" id="ec"></div>
+  </div>
+</div>
+
+<div id="cop-chase">
+  <div class="ct">&#x1F694; COPS! PUSH OR GET CAUGHT!</div>
+  <div class="cd" id="chase-desc">The cop spotted you!</div>
+  <div class="ctrack">
+    <div class="csk" id="csk" style="left:5%">&#x1F6F9;</div>
+    <div class="ccop" id="ccop" style="left:0%">&#x1F694;</div>
+    <div class="cfin">&#x1F3C1;</div>
+  </div>
+  <div class="cmeter">
+    <span class="cml">Gap</span>
+    <div class="cbo"><div class="cbi" id="cbi" style="width:50%"></div></div>
+    <span style="font-size:.65rem;color:#666" id="cdist">50m</span>
+  </div>
+  <div class="cbtns">
+    <button class="cbtn pump" onclick="pumpSkater()">PUSH! (Space)</button>
+    <button class="cbtn" onclick="bailChase()">Bail Out</button>
+  </div>
+</div>
+
+<div id="comp-overlay">
+  <div id="comp-box">
+    <div class="comptitle" id="comp-title">&#x1F3C6; CONTEST</div>
+    <div id="comp-content"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" id="comp-btns"></div>
+  </div>
+</div>
+
+<div id="lu-overlay">
+  <div id="lu-box">
+    <div style="font-size:2rem">&#x1F6F9;&#x2728;</div>
+    <div class="lutitle">LEVELED UP!</div>
+    <div id="lu-msg" style="font-size:.78rem;color:#bbb"></div>
+    <div class="upg-row" id="upg-row"></div>
+  </div>
+</div>
+
+<div id="ridgecrest-unlock">
+  <div class="ru-emoji">&#x1F6F9;</div>
+  <div class="ru-title">RIDGECREST SKATE PARK</div>
+  <div class="ru-sub">is now open</div>
+  <div class="ru-text" id="ru-text">After years of running from cops...</div>
+  <button class="drop-btn" onclick="finishUnlock()">Drop In — You Earned It &#x1F3C1;</button>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div id="mtitle">SESSION OVER</div>
+    <div id="mmsg"></div>
+    <button class="drop-btn" style="margin:0 auto" onclick="location.reload()">Try Again &#x1F6F9;</button>
+  </div>
+</div>
+
+<script>
+var SPOTS = [
+  {id:'old-church-mall',name:'Old Church Skates',type:'HQ',badge:'b-hq',x:190,y:222,
+   desc:"Your home base. Old Church Skates, run by Rob and Shawn, is inside the Old Church Mall on Ridge Road. Rob and Shawn are the top dogs — the OGs, the reason the local scene exists at all. Half the storefronts in the mall have been empty for years but Old Church Skates is always open, always full of boards and crews and stories. The back parking lot is smooth flat paradise. The loading dock on the east side is a perfect ledge. This is where everything starts.",
+   safety:'safe',safetyTxt:'Rob and Shawn run this. Total home territory.',terrain:'Smooth back parking lot, loading dock ledge, front curb cuts, brick plaza',
+   repNeeded:0,repGain:6,tricks:['Loading dock 50-50','Back lot manual line','Curb kickflip','Front plaza noseslide'],
+   hasEvent:true,eventChance:0.3,color:'#c0392b',art:'mall'},
+
+  {id:'old-church-video',name:'Old Church Video',type:'Secret',badge:'b-sx',x:190,y:258,
+   desc:"Hidden in the back corridor of the Old Church Mall, past the door that looks like a utility closet — Old Church Video. Dim lights. Carpet the color of a late 80s dream. VHS tapes floor to ceiling. Movie posters covering every wall — Terminator 2, Jurassic Park, Point Break, Batman, The Sandlot. A mini fridge in the corner stocked with 50-cent sodas. The guy behind the counter has been here since 1993 and shows no signs of leaving. Time moves differently in here.",
+   safety:'safe',safetyTxt:'Totally off the grid. No cop has ever been here.',terrain:'Carpeted floor (no skating — this one is just for the vibes)',
+   repNeeded:0,repGain:15,tricks:['Doorway kickflip on the way out'],
+   isSecret:true,hasEvent:true,eventChance:0.99,color:'#8e44ad',art:'video'},
+
+  {id:'marks-pizza',name:"Mark's Pizzeria",type:'Food',badge:'b-fd',x:155,y:222,
+   desc:"Mark's Pizza on Ridge Road. The after-skate ritual for every crew that has ever rolled through Webster. Two slices and a Sprite for under $4. Mark has watched skaters use his parking lot curb for 30 years and has never once said anything. The curb out front has a beautiful waxed edge from years of grind marks.",
+   safety:'safe',safetyTxt:"Mark doesn't care. Waxed curb is fair game.",terrain:'Front curb with legendary wax job, parking lot edge, step out back',
+   repNeeded:0,repGain:3,tricks:["Mark's curb grind",'Front step ollie','Parking lot kickflip'],
+   hasEvent:true,eventChance:0.4,isFood:true,color:'#c0392b',art:'pizza'},
+
+  {id:'gas-station',name:'Holt Rd Gas Station',type:'Food',badge:'b-fd',x:390,y:83,
+   desc:'The gas station on Holt Road. Cheap soda from the fountain machine, a hot dog that has been rotating since this morning, two bags of chips. The concrete apron around the pumps is wide, flat, and completely smooth. The pump island curb lip is an underrated grind spot.',
+   safety:'safe',safetyTxt:'Gas attendant does not care at all.',terrain:'Wide flat pump apron, pump island curb lip, dumpster roll-up',
+   repNeeded:0,repGain:3,tricks:['Pump island manual','Curb lip boardslide','Flat ground line'],
+   hasEvent:true,eventChance:0.3,isFood:true,color:'#e67e22',art:'gas'},
+
+  {id:'kircher-park',name:'Kircher Park',type:'Park',badge:'b-st',x:110,y:300,
+   desc:'Kircher Park off Holt Road. Smooth blacktop basketball court with clean edges. The path winding through has a concrete retaining wall about 20 feet long — a perfect manual pad. Quiet, shaded, zero heat from anyone ever.',
+   safety:'safe',safetyTxt:'Pure neighborhood vibes. Zero issues ever.',terrain:'Blacktop court, retaining wall manual pad, winding path edges',
+   repNeeded:5,repGain:8,tricks:['Retaining wall 5-0','Basketball court flat line','Path gap ollie','Manual pad line'],
+   hasEvent:true,eventChance:0.2,color:'#27ae60',art:'park'},
+
+  {id:'lapham-park',name:'Lapham Park',type:'Park',badge:'b-gp',x:270,y:300,
+   desc:"Lapham Park with the pavilion and open blacktop lot that is empty every Sunday morning. The concrete edging around the pavilion is perfect for nosegrinds. A little three-stair by the main entrance has seen more kickflips than you can count. Crew films here on weekend mornings.",
+   safety:'safe',safetyTxt:"Nobody shows up before noon. Morning sessions only.",terrain:'Pavilion concrete edge, open blacktop, 3-stair entrance, path ledges',
+   repNeeded:8,repGain:10,tricks:['Pavilion nosegrind','3-stair ollie','Blacktop manual line','Curb to ledge combo'],
+   hasEvent:true,eventChance:0.22,color:'#27ae60',art:'park'},
+
+  {id:'spry-middle',name:'Spry Middle School',type:'School',badge:'b-sc',x:338,y:160,
+   desc:'Spry Middle School on Schlegel Road. A four-stair out front with a metal rail ground smooth over the years. The parking lot behind is empty on weekends with pristine curbs. The main entrance has a low wall running the full width of the building. The Webster PD runs routine checks here. This is where you will get chased.',
+   safety:'danger',safetyTxt:'COPS PATROL HERE. High chance of chase.',terrain:'4-stair handrail, parking lot curbs, front wall ledge, loading dock',
+   repNeeded:20,repGain:18,tricks:['4-stair handrail 50-50','Front wall noseslide','Parking lot curb line','Loading dock grind'],
+   hasCops:true,hasEvent:true,eventChance:0.5,color:'#e8372a',art:'school'},
+
+  {id:'xerox-fcu',name:'Xerox Federal Credit Union',type:'Plaza',badge:'b-pl',x:460,y:222,
+   desc:'The Xerox Federal Credit Union on Ridge Road. Perfect marble ledge running the full length of the building out front. Parking lot behind is smooth glass and empty after 5pm. Security camera on the corner. Guard inside does rounds every hour on the hour. You have a window.',
+   safety:'warn',safetyTxt:'Security does hourly rounds. Camera on corner.',terrain:'Full marble front ledge, smooth rear parking lot, entrance steps',
+   repNeeded:25,repGain:16,tricks:['Marble ledge boardslide','Full nosegrind','Parking lot gap','Entrance step line'],
+   hasEvent:true,eventChance:0.4,color:'#9b59b6',art:'xerox'},
+
+  {id:'cvs',name:'CVS Pharmacy',type:'Street',badge:'b-st',x:250,y:222,
+   desc:'The CVS on Ridge Road. The drive-through lane creates a perfect gap — exactly one ollie wide. The handicap ramp has a rail that has been secretly waxed by the crew for years. Pharmacist inside has called the cops twice in five years.',
+   safety:'warn',safetyTxt:'Pharmacist has called before. Know the risk.',terrain:'Drive-thru gap, waxed ramp rail, front plaza curb, parking lot flat',
+   repNeeded:15,repGain:12,tricks:['Drive-thru gap ollie','Ramp rail boardslide','Front curb 50-50','Parking lot line'],
+   hasEvent:true,eventChance:0.3,color:'#e74c3c',art:'cvs'},
+
+  {id:'spokes-wheels',name:'Spokes and Wheels',type:'Shop',badge:'b-fd',x:130,y:222,
+   desc:"Spokes and Wheels bike shop on Ridge Road. The crew's second home. Bob lets you hang in the back parking lot all day as long as you don't touch the bikes. He keeps old skate decks behind the counter and has handed one to more than a few kids whose boards snapped. The loading ramp out back is legendary.",
+   safety:'safe',safetyTxt:"Bob's place. Full permission. Always welcome.",terrain:'Back parking lot with full permission, loading ramp, shop ledge out front',
+   repNeeded:10,repGain:9,tricks:['Loading ramp grind','Back lot manual','Shop ledge boardslide','Parking gap line'],
+   hasEvent:true,eventChance:0.35,color:'#27ae60',art:'shop'},
+
+  {id:'daves-apartments',name:"Dave's Apartments",type:'Street',badge:'b-gp',x:400,y:280,
+   desc:"Dave's apartment complex off Schlegel. Mid-century brick building with the most perfect long concrete ledge running the full length of the north side. Three sets of two stairs connect the parking areas at different levels. The building super — also named Dave — is usually watching TV and ignores skating unless you block the lot.",
+   safety:'warn',safetyTxt:"Dave the super ignores it unless you block the lot.",terrain:'Full-length building ledge, 3x two-stair sets, tiered parking lot',
+   repNeeded:22,repGain:15,tricks:['Building ledge 50-50','2-stair to manual','Tiered lot line','Brick ledge nosegrind'],
+   hasEvent:true,eventChance:0.3,color:'#e67e22',art:'apartments'},
+
+  {id:'maplewood-nursing',name:'Maplewood Nursing Home',type:'Street',badge:'b-st',x:400,y:222,
+   desc:"Maplewood Nursing Home on Schlegel Road right near Dave's. The front entrance has a long smooth concrete wheelchair ramp that makes a perfect skate edge. The circular driveway has a low concrete center island. Staff has never called the cops. A few residents come to the window to watch.",
+   safety:'safe',safetyTxt:"Residents cheer from windows. Staff never calls it in.",terrain:'Wheelchair ramp edge, circular driveway island, smooth concrete entrance',
+   repNeeded:18,repGain:13,tricks:['Wheelchair ramp edge grind','Driveway island manual','Entrance step ollie','Ramp lip trick'],
+   hasEvent:true,eventChance:0.25,color:'#2a6dd9',art:'nursing'},
+
+  {id:'wegmans-holt',name:'Wegmans Loading Dock',type:'Street',badge:'b-gp',x:500,y:83,
+   desc:"The Holt Road Wegmans loading dock. The dock is about 18 inches high with a perfect metal lip ground smooth over years. The back service road is flat and wide with almost no traffic Sunday mornings. Security guard Bobby used to skate in the 90s and has been known to look the other way.",
+   safety:'warn',safetyTxt:"Bobby sometimes looks the other way.",terrain:'18-inch dock metal lip, wide service road, dock stairs, dock ramp',
+   repNeeded:28,repGain:18,tricks:['Dock lip 50-50','Dock grind to fakie','Service road manual line','Dock stair line'],
+   hasEvent:true,eventChance:0.35,color:'#e67e22',art:'wegmans'},
+
+  {id:'ridgecrest',name:'Ridgecrest - The Lot',type:'Hangout',badge:'b-st',x:490,y:155,
+   desc:"The Ridgecrest Recreation Center lot off Ebner Drive. Before the skate park, this was just a parking lot — but it was THE parking lot. Smooth, wide, curb cut on every side. The whole Webster scene gathered here. Crew hangs here, trades info, plans the next session. Rumor is the town has been talking about putting in a real park.",
+   safety:'safe',safetyTxt:"Rec center parking. Basically public property.",terrain:'Wide smooth lot, curb cuts on all sides, low barrier rails',
+   repNeeded:0,repGain:7,tricks:['Parking lot line','Curb cut manual','Low barrier grind','Flat ground combo'],
+   isRidgecrest:true,hasEvent:true,eventChance:0.3,color:'#27ae60',art:'ridgecrest-lot'},
+
+  {id:'ridgecrest-park',name:'Ridgecrest Skate Park',type:'Skatepark',badge:'b-sp',x:490,y:155,
+   desc:"You did it. After years of fighting for the neighborhood, running from every cop in Webster, grinding every curb in a five-mile radius — the town built the park. Ridgecrest Skate Park. Fully concrete, fully legal, fully yours. Quarter pipes, rails, a mini bowl, flat bar, and the smoothest pour in Monroe County. Welcome home.",
+   safety:'safe',safetyTxt:"100% legal. Cops come by to wave, not chase.",terrain:'Full concrete — quarter pipes, rails, mini bowl, flat bar, pyramid',
+   repNeeded:999,repGain:20,tricks:['Frontside air','5-0 the rail','Rock to fakie','Mini bowl line','360 flip','Nosegrind','Full run'],
+   hasComp:true,isRidgecrest:true,unlockOnly:true,color:'#27ae60',art:'skatepark'}
+];
+
+var CONN = {
+  'old-church-mall':    {n:'gas-station',      s:'old-church-video',e:'cvs',            w:'spokes-wheels'},
+  'old-church-video':   {n:'old-church-mall',  s:null,             e:null,              w:null},
+  'marks-pizza':        {n:null,               s:null,             e:'old-church-mall', w:null},
+  'spokes-wheels':      {n:'kircher-park',      s:null,             e:'old-church-mall', w:null},
+  'cvs':                {n:'lapham-park',       s:null,             e:'xerox-fcu',       w:'old-church-mall'},
+  'xerox-fcu':          {n:null,               s:null,             e:'maplewood-nursing',w:'cvs'},
+  'maplewood-nursing':  {n:'spry-middle',       s:'daves-apartments',e:null,             w:'xerox-fcu'},
+  'daves-apartments':   {n:'maplewood-nursing', s:null,             e:null,              w:null},
+  'kircher-park':       {n:'gas-station',       s:'spokes-wheels',  e:'lapham-park',     w:null},
+  'lapham-park':        {n:'spry-middle',       s:'cvs',            e:'ridgecrest',      w:'kircher-park'},
+  'spry-middle':        {n:null,               s:'lapham-park',    e:'ridgecrest',      w:'maplewood-nursing'},
+  'gas-station':        {n:null,               s:'kircher-park',   e:'wegmans-holt',    w:null},
+  'wegmans-holt':       {n:null,               s:'ridgecrest',     e:null,              w:'gas-station'},
+  'ridgecrest':         {n:'wegmans-holt',      s:'lapham-park',    e:null,              w:'spry-middle'},
+  'ridgecrest-park':    {n:'wegmans-holt',      s:'lapham-park',    e:null,              w:'spry-middle'}
+};
+
+var CREW = [
+  {id:'rob',   name:'Rob',   where:'old-church-mall',  desc:"Rob co-owns Old Church Skates. Been building the Webster scene since before you could ollie. If Rob vouches for you, every door in the village opens."},
+  {id:'shawn', name:'Shawn', where:'old-church-mall',  desc:"Shawn co-owns Old Church Skates with Rob. Handles the street knowledge, the spot maps, the crew connections. Between him and Rob they know every inch of this village."},
+  {id:'nick',  name:'Nick',  where:'ridgecrest',       desc:"Grew up two blocks from Old Church Skates. Skating Ridge Road since age nine. Rob and Shawn basically raised the whole crew through that shop."},
+  {id:'shawn2',name:'Shawn', where:'spry-middle',      desc:"The handrail guy. Will try anything once and land it the second time. Found the Spry loading dock and skated it solo for a year before showing anyone."},
+  {id:'bob',   name:'Bob',   where:'spokes-wheels',    desc:"Bob runs Spokes and Wheels but also shreds. 34 years old, still the most stylish skater in Webster. His backroom is a second home for the crew."},
+  {id:'mike',  name:'Mike',  where:'kircher-park',     desc:"Quiet but has the cleanest flatground in Monroe County. Discovered the Kircher Park retaining wall and kept it secret for six months."},
+  {id:'jason', name:'Jason', where:'lapham-park',      desc:"Films everything on his phone. Half the Webster skate content online is his. Found Lapham Park on a Sunday morning run."},
+  {id:'danny', name:'Danny', where:'daves-apartments', desc:"Lives in Dave's Apartments. Has been skating that building ledge his whole life. Will walk you through the perfect line."},
+  {id:'chris', name:'Chris', where:'wegmans-holt',     desc:"The Wegmans dock guy. Bobby the security guard knows him by name. That relationship is worth its weight in gold."}
+];
+
+var TRICKS=['Kickflip','Heelflip','360 Flip','Backside 180','Frontside 180','Nosegrind','5-0 Grind','50-50 Grind','Boardslide','Noseslide','Manual','Nose Manual','Crooked Grind','Smith Grind','Feeble Grind','Varial Flip','Hardflip','Ollie','Pop Shove-it','Inward Heel'];
+var COMPLIMENTS=['Clean catch!','Textbook.','Going in the video.','First try!','Steezy as hell.','Caught it super clean.','Whole spot stopped to watch.','Best trick of the session.','Absolutely locked in.','Crowd goes wild.'];
+
+var UPGRADES=[
+  {n:'Board Control +1',d:'Cleaner landings',       a:function(){skater.trickLevel++;}},
+  {n:'Stamina +20',      d:'More stamina capacity',  a:function(){skater.maxStamina+=20;skater.stamina=Math.min(skater.stamina+20,skater.maxStamina);}},
+  {n:'Street Cred +25',  d:'Instant rep boost',      a:function(){skater.rep+=25;}},
+  {n:'Cash Flow',        d:'Earn more per session',  a:function(){skater.cashMult=(skater.cashMult||1)+0.3;}},
+  {n:'Bail Reflexes',    d:'Better cop escape',      a:function(){skater.bailBonus=(skater.bailBonus||0)+12;}},
+  {n:'Comp Ready',       d:'+15 competition base',   a:function(){skater.compBonus=(skater.compBonus||0)+15;}},
+  {n:'Local Legend',     d:'+5 rep bonus every session',a:function(){skater.localLegend=(skater.localLegend||0)+5;}},
+  {n:'Hype Machine',     d:'Build hype 50% faster',  a:function(){skater.hypeMult=(skater.hypeMult||1)+0.5;}}
+];
+
+var RIVALS=[
+  {name:'Tony',base:42,style:'Tech'},{name:'Kira',base:55,style:'Street'},
+  {name:'Marcus',base:62,style:'Vert'},{name:'Jess',base:36,style:'Cruiser'},
+  {name:'Ramon',base:68,style:'Street'}
+];
+
+var EVENTS={
+  'old-church-video':[
+    {icon:'&#x1F3AC;',title:'Point Break Is On',
+     desc:"Someone hooked up a VCR to the ancient TV and Point Break is playing. The scene where Johnny Utah is skating. You sit on the carpet and watch for twenty minutes. The 50-cent soda is ice cold. You have not felt this at peace in years.",
+     choices:[{l:'Watch the whole scene (+50 STA +30 HYPE)',action:function(){skater.stamina=Math.min(skater.maxStamina,skater.stamina+50);skater.hype=Math.min(skater.maxHype,skater.hype+30);if(skater.cash>0)skater.cash--;log('win','Point Break on VHS. Full spiritual recharge. +50 STA, +30 HYPE.');closeEvent();}}]},
+    {icon:'&#x1F9C3;',title:'The 50-Cent Soda Wall',
+     desc:"The mini fridge is fully stocked. RC Cola, Clearly Canadian, a Surge, a Jolt Cola, and three mystery flavors with labels so faded you cannot read them. All 50 cents. The guy behind the counter just nods at you.",
+     choices:[{l:'Grab a mystery flavor (+30 STA)',action:function(){var s=['RC Cola','Clearly Canadian','Surge','Jolt Cola','Mystery Orange','Mystery Grape'];var p=s[Math.floor(Math.random()*s.length)];skater.stamina=Math.min(skater.maxStamina,skater.stamina+30);if(skater.cash>0)skater.cash--;log('win','50-cent '+p+'. Cold as a dream. +30 STA.');closeEvent();}}]},
+    {icon:'&#x1F3A5;',title:'Terminator 2 Poster',
+     desc:"Floor-to-ceiling original T2 one-sheet. The good version with the motorcycle. You stand in front of it for a full minute. Somehow this gives you clarity. You know exactly what trick you are about to go land.",
+     choices:[{l:'Absorb the energy (trick level up!)',action:function(){skater.trickLevel++;log('win','T2 poster energy transferred. Trick level UP. Something clicked.');closeEvent();}}]},
+    {icon:'&#x1F4FC;',title:'The Sandlot Is On the Shelf',
+     desc:"Right there. The Sandlot. VHS. You played it at least 80 times as a kid. The guy at the counter sees you looking. Dollar fifty for the whole night, he says.",
+     choices:[{l:'Rent it ($2 +10 REP +20 HYPE)',action:function(){if(skater.cash>=2){skater.cash-=2;skater.rep+=10;skater.hype+=20;log('win','Rented The Sandlot. Webster sacred text. +10 REP, +20 HYPE.');}else{log('warn',"No $2. You stand there for a moment and feel something.");}closeEvent();}}]},
+    {icon:'&#x2728;',title:'The Back Room',
+     desc:"There is a beaded curtain at the back of the store. Nobody has ever told you what is behind it. The counter guy is asleep. You could look.",
+     choices:[{l:'Go through the curtain',action:function(){var magic=['A single perfect wooden ramp, hand-built, lit by one bare bulb. You skate it alone for ten minutes.','A second mini fridge. Inside: one more Surge and a note that says GOOD LUCK. You take both.','A wall of nothing but skate VHS — Video Days, Questionable, Mouse, Welcome to Hell. Every one.','Just storage, says a voice from nowhere. You see nothing. You leave quickly.'];log('win','* '+magic[Math.floor(Math.random()*magic.length)]);skater.hype=Math.min(skater.maxHype,skater.hype+40);closeEvent();}}]},
+    {icon:'&#x1F300;',title:'Time Moves Differently Here',
+     desc:"You came in at 2pm. You look at the clock on the wall — the analog one shaped like a film reel. It says 2pm. You check your watch. It says 4:15pm. The counter guy is reading a newspaper from 1994.",
+     choices:[{l:'Accept this and move on (+35 HYPE +8 REP)',action:function(){skater.hype=Math.min(skater.maxHype,skater.hype+35);skater.rep+=8;log('win','Old Church Video does what it does. Time is a flat circle. +35 HYPE +8 REP.');closeEvent();}}]}
+  ],
+  'old-church-mall':[
+    {icon:'&#x1F6F9;',title:'Rob Opens Up the Back',
+     desc:'"Come on back," Rob says, flipping the counter latch. He digs out a fresh deck from under the register — shrink wrap still on it. "Shop deck. On the house if you film something." Rob has been doing this for fifteen years. This is why the Webster scene exists.',
+     choices:[{l:'Take the deck (+15 REP +20 HYPE)',action:function(){skater.rep+=15;skater.hype+=20;log('crew','Rob handed you a shop deck. Old Church Skates backing. +15 REP.');closeEvent();}}]},
+    {icon:'&#x1F4CB;',title:"Shawn's Spot Map",
+     desc:"Shawn spreads a hand-drawn map on the glass counter. Every spot in the village ranked by terrain, cop risk, and best time of day. Years of fieldwork. Keep it, he says. You are going to need it.",
+     choices:[{l:'Study the map (+12 REP)',action:function(){skater.rep+=12;log('crew',"Shawn's spot map. The full Webster knowledge base. +12 REP.");closeEvent();}}]},
+    {icon:'&#x1F474;',title:'Old Guy Remembers',
+     desc:"A man in his 60s leans against a pillar watching you skate the back lot. Used to hang out here every day in 87. Different stores, same parking lot. He pulls a $5 bill out of his wallet. Keep it going, kid.",
+     choices:[{l:'Take the $5',action:function(){skater.cash+=5;log('crew','Old-timer gave you $5. Webster parking lot solidarity.');closeEvent();}}]},
+    {icon:'&#x1F4E6;',title:'Loading Dock Fresh Pour',
+     desc:"You peek around the east side of the mall and notice the loading dock lip is freshly poured concrete — whoever repaired it did it perfectly smooth. This thing is a brand new grind spot.",
+     choices:[{l:'First to skate it (+10 REP +15 HYPE)',action:function(){skater.rep+=10;skater.hype+=15;log('win','First person to grind the new loading dock lip. +10 REP.');closeEvent();}}]}
+  ],
+  'marks-pizza':[
+    {icon:'&#x1F355;',title:"Mark's On the House",
+     desc:'"You skate good," Mark says without looking up. He slides two slices across the counter. "On the house. Tell your friends."',
+     choices:[{l:'Free pizza (+35 STA)',action:function(){skater.stamina=Math.min(skater.maxStamina,skater.stamina+35);log('crew',"Free pizza from Mark. +35 stamina. Webster legend.");closeEvent();}}]},
+    {icon:'&#x1F6F9;',title:'Mark Has Intel',
+     desc:'"The loading dock at the mall — concrete guy just repoured it. Smoother than anything in this village." He refills your Sprite.',
+     choices:[{l:'Noted. Thanks Mark. (+5 REP)',action:function(){skater.rep+=5;log('crew','Mark tipped you off. +5 REP.');closeEvent();}}]}
+  ],
+  'gas-station':[
+    {icon:'&#x1F964;',title:'Fuel Up',
+     desc:"Two fountain sodas, a bag of chips, a hot dog rotating since 8am. Total $3.50. Eat it on the curb and feel recharged.",
+     choices:[{l:'Eat and recover (+25 STA)',action:function(){skater.stamina=Math.min(skater.maxStamina,skater.stamina+25);skater.cash=Math.max(0,skater.cash-4);log('crew','Fueled up. Gas station soda hits different. +25 STA.');closeEvent();}}]},
+    {icon:'&#x1F69B;',title:'Delivery Truck Gap',
+     desc:"A delivery truck parks at the side leaving a perfect 4-foot gap to the curb. Maybe 5 minutes before the driver comes back.",
+     choices:[{l:'Go for the truck gap',action:function(){if(Math.random()<0.6){log('trick','TRUCK GAP LANDED. Driver came back and slow-clapped.');skater.rep+=8;skater.hype+=12;}else{log('warn','Came up short. Ankle hurts a little. Driver looked horrified.');skater.stamina-=15;}closeEvent();}}]}
+  ],
+  'kircher-park':[
+    {icon:'&#x1F333;',title:"Mike's Secret Wall",
+     desc:"Mike is already here when you arrive, skating the retaining wall alone. He nods. I have been keeping this on the low. But you can know about it. He shows you the full manual pad line.",
+     choices:[{l:'Skate the line (+12 REP)',action:function(){skater.rep+=12;log('crew','Mike shared the Kircher wall line. Crew spot unlocked.');closeEvent();}}]}
+  ],
+  'lapham-park':[
+    {icon:'&#x1F4F1;',title:'Jason Is Filming',
+     desc:"Jason has his phone out and the morning light is perfect. Get on that 3-stair, he says. The shadow angle is right.",
+     choices:[{l:'Go for the clip',action:function(){if(Math.random()<0.65+skater.trickLevel*0.05){log('win','PERFECT CLIP. Jason got the angle. Going up tonight.');skater.rep+=14;skater.hype+=18;}else{log('trick','Slammed in front of the camera. Jason: do not worry, I deleted it.');skater.stamina-=12;}closeEvent();}}]}
+  ],
+  'spry-middle':[
+    {icon:'&#x1F694;',title:'Routine Police Check',
+     desc:'"Hey! Off the steps!" A Webster PD cruiser has pulled up. The officer is already on the radio. Spry Middle is on their patrol route. Three seconds to decide.',
+     choices:[{l:'RUN',action:function(){startCopChase('spry-middle');}},{l:'Drop board and walk calmly',action:function(){if(Math.random()<0.45){log('crew','Blended in. Officer drove off. Close call.');}else{log('cop','Officer saw the board. Warning issued.');skater.rep=Math.max(0,skater.rep-5);}closeEvent();}}]}
+  ],
+  'xerox-fcu':[
+    {icon:'&#x26A0;',title:'Security Does His Round',
+     desc:"The guard is doing his hourly walk. You can see him through the glass. He pauses and looks toward the parking lot. You are mid-line on the marble ledge.",
+     choices:[{l:'Bail and disappear',action:function(){log('warn','Smart bail. He looked right at you and somehow did not react.');closeEvent();}},{l:'Finish the line',action:function(){if(Math.random()<0.4){log('trick','FINISHED IT. Guard tapped the glass. Move.');skater.rep+=6;}else{log('cop','Guard came outside. Get out or I am calling the police.');skater.rep=Math.max(0,skater.rep-4);}closeEvent();}}]}
+  ],
+  'cvs':[
+    {icon:'&#x1F488;',title:'Pharmacist Sees You',
+     desc:"The pharmacist is watching from behind the counter with arms crossed. She reaches for the phone.",
+     choices:[{l:'One more and I am gone',action:function(){if(Math.random()<0.5){log('trick','Got one more in. She was still dialing when you left.');skater.rep+=5;}else{log('cop','She called it in.');startCopChase('cvs');}}}]}
+  ],
+  'spokes-wheels':[
+    {icon:'&#x1F6F9;',title:"Bob's Back Room",
+     desc:'"Come in back," Bob says. He has a box of old decks and tells you to take one if you need it. Back room smells like grip tape and old urethane.',
+     choices:[{l:'Hang in the back room (+8 REP +20 HYPE)',action:function(){skater.hype+=20;skater.rep+=8;log('crew',"Bob's back room. The real Webster HQ. +8 REP, +20 HYPE.");closeEvent();}}]},
+    {icon:'&#x1F4F0;',title:'Bob Has Intel',
+     desc:'"Wegmans dock is empty Sunday mornings before 9," Bob says, packing a bearing. "Bobby clocks in at 9:15. You have a window."',
+     choices:[{l:'Filed. (+4 REP)',action:function(){log('crew','Bob gave you the Wegmans window. Sunday before 9. Gold info.');skater.rep+=4;closeEvent();}}]}
+  ],
+  'daves-apartments':[
+    {icon:'&#x1F3E2;',title:"Danny's Line",
+     desc:"Danny meets you out front and skates the full north ledge — 40 feet, nose to tail, no break. Then he looks at you. Your turn.",
+     choices:[{l:'Try to match Danny',action:function(){if(Math.random()<0.5+skater.trickLevel*0.06){log('win',"Matched Danny's full ledge line. He nods once. That is everything.");skater.rep+=16;skater.hype+=22;}else{log('trick','"Close," Danny says. "Try it again."');skater.stamina-=12;}closeEvent();}}]}
+  ],
+  'maplewood-nursing':[
+    {icon:'&#x1F475;',title:'The Window Audience',
+     desc:"Halfway through a nosegrind on the wheelchair ramp edge you notice three residents watching from the first floor window. One of them — a woman in her 80s — is clapping. When you land it she holds up both thumbs.",
+     choices:[{l:'Skate the full line for them (+10 REP +25 HYPE)',action:function(){skater.hype+=25;skater.rep+=10;log('crew','Residents watched the whole session. Standing ovation. +25 HYPE.');closeEvent();}}]}
+  ],
+  'wegmans-holt':[
+    {icon:'&#x1F4E6;',title:"Bobby Looks the Other Way",
+     desc:'"I am going inside for my break," Bobby says loudly, not making eye contact. "I will be back in fifteen minutes." He pauses at the door. "Fifteen minutes," he repeats.',
+     choices:[{l:'You have 15 minutes — GO (+18 REP +25 HYPE)',action:function(){skater.stamina-=20;skater.rep+=18;skater.hype+=25;log('win',"BOBBY'S 15-MINUTE WINDOW. Best dock session of the year. +18 REP, +25 HYPE.");closeEvent();}}]}
+  ],
+  'ridgecrest':[
+    {icon:'&#x1F4AC;',title:'Crew Meetup',
+     desc:"Nick, Shawn, and Jason are all here when you arrive. Nobody skating yet, just talking. Someone mentions the town parks committee has actually been discussing a real skate park in this lot.",
+     choices:[{l:'Listen in (+6 REP)',action:function(){log('crew','The town is really talking about building the park. Keep building REP.');skater.rep+=6;closeEvent();}}]},
+    {icon:'&#x1F4CB;',title:'Parks Committee Petition',
+     desc:"Jason pulls out a crumpled paper. Collecting signatures for the skate park proposal. I need names, he says.",
+     choices:[{l:'Sign it (+8 REP)',action:function(){skater.rep+=8;log('crew','Signed the petition. +8 REP for being in the loop.');closeEvent();}}]}
+  ]
+};
+
+var skater=null,currentSpot='old-church-mall',gameTime={h:12,m:0};
+var crewUnlocked=[],spotsVisited={},xpNeeded=100,gameLoop=null;
+var copChaseData={skaterPos:0,copPos:-20,active:false,interval:null};
+var parkBuilt=false,REP_FOR_PARK=150;
+
+document.getElementById('skater-name').addEventListener('input',function(){
+  document.getElementById('start-btn').disabled=!this.value.trim()||!window._style;
+});
+function pickStyle(btn){
+  document.querySelectorAll('.sbtn2').forEach(function(b){b.classList.remove('sel');});
+  btn.classList.add('sel');window._style=btn.dataset.style;
+  document.getElementById('start-btn').disabled=!document.getElementById('skater-name').value.trim();
+}
+
+function startGame(){
+  var name=document.getElementById('skater-name').value.trim()||'Shredder';
+  skater={name:name,style:window._style,rep:10,maxRep:300,stamina:100,maxStamina:100,hype:0,maxHype:100,
+          cash:0,trophies:0,tricksLanded:0,trickLevel:1,xp:0,level:1,cashMult:1,bailBonus:0,compBonus:0,localLegend:0,hypeMult:1};
+  document.getElementById('title-screen').style.display='none';
+  document.getElementById('game').style.display='flex';
+  document.getElementById('name-disp').textContent=name;
+  document.getElementById('style-disp').textContent=window._style+' Skater';
+  renderMapSpots();enterSpot('old-church-mall');updateUI();
+  log('sys','Session starts at Old Church Skates. Webster Village, NY.');
+  log('story','Rob and Shawn nod as you push out the back door into the parking lot. Ridge Road is ahead.');
+  log('sys','Move with N/S/E/W. Build REP to unlock spots. Reach '+REP_FOR_PARK+' REP to build Ridgecrest.');
+  log('sys','HINT: Go south from the mall to find a secret spot.');
+  gameLoop=setInterval(function(){
+    gameTime.m+=5;if(gameTime.m>=60){gameTime.m=0;gameTime.h++;}if(gameTime.h>=24)gameTime.h=0;
+    if(skater.stamina<skater.maxStamina)skater.stamina=Math.min(skater.maxStamina,skater.stamina+1);
+    if(skater.hype>0)skater.hype=Math.max(0,skater.hype-1);
+    updateUI();
+  },3000);
+  document.addEventListener('keydown',function(e){if(e.code==='Space'&&copChaseData.active){e.preventDefault();pumpSkater();}});
+}
+
+function getSpot(id){for(var i=0;i<SPOTS.length;i++){if(SPOTS[i].id===id)return SPOTS[i];}return SPOTS[0];}
+function canAccess(sp){if(sp.unlockOnly)return parkBuilt;if(sp.id==='ridgecrest-park')return parkBuilt;return skater.rep>=sp.repNeeded;}
+
+function renderMapSpots(){
+  var g=document.getElementById('spot-markers');g.innerHTML='';
+  SPOTS.forEach(function(sp){
+    if(sp.id==='ridgecrest-park'&&!parkBuilt)return;
+    if(sp.id==='ridgecrest'&&parkBuilt)return;
+    var curr=sp.id===currentSpot,acc=canAccess(sp),vis=spotsVisited[sp.id];
+    var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',sp.x);c.setAttribute('cy',sp.y);c.setAttribute('r',curr?12:7);
+    c.setAttribute('fill',curr?sp.color+'44':acc?sp.color+'22':'#1a1a2288');
+    c.setAttribute('stroke',curr?sp.color:acc?sp.color+'88':'#2a2a30');
+    c.setAttribute('stroke-width',curr?2.5:1.5);
+    if(curr){var an=document.createElementNS('http://www.w3.org/2000/svg','animate');an.setAttribute('attributeName','r');an.setAttribute('values','11;14;11');an.setAttribute('dur','1.4s');an.setAttribute('repeatCount','indefinite');c.appendChild(an);}
+    g.appendChild(c);
+    var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',sp.x);dot.setAttribute('cy',sp.y);dot.setAttribute('r',2.5);
+    dot.setAttribute('fill',acc?sp.color:'#333');g.appendChild(dot);
+    var lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',sp.x);lbl.setAttribute('y',sp.y-14);lbl.setAttribute('text-anchor','middle');
+    lbl.setAttribute('font-size','6');lbl.setAttribute('font-family','monospace');
+    lbl.setAttribute('fill',sp.isSecret?(acc?'#8e44ad':'#2a2a30'):(acc?'#bbb':'#2a2a30'));
+    lbl.textContent=sp.name.split(' ').slice(0,2).join(' ');g.appendChild(lbl);
+    if(!acc&&!sp.unlockOnly){var lk=document.createElementNS('http://www.w3.org/2000/svg','text');lk.setAttribute('x',sp.x+8);lk.setAttribute('y',sp.y-2);lk.setAttribute('font-size','7');lk.textContent='?';g.appendChild(lk);}
+    if(vis&&!curr){var ck=document.createElementNS('http://www.w3.org/2000/svg','text');ck.setAttribute('x',sp.x+8);ck.setAttribute('y',sp.y+5);ck.setAttribute('font-size','7');ck.setAttribute('fill','#27ae60');ck.textContent='V';g.appendChild(ck);}
+  });
+  var sp=getSpot(currentSpot);
+  document.getElementById('pl-shadow').setAttribute('cx',sp.x);document.getElementById('pl-shadow').setAttribute('cy',sp.y+4);
+  document.getElementById('pl-emoji').setAttribute('x',sp.x);document.getElementById('pl-emoji').setAttribute('y',sp.y);
+  document.getElementById('loc-label').textContent=sp.name;
+}
+
+function movePlayer(dir){
+  var conn=CONN[currentSpot]||{},nextId=conn[dir];
+  if(!nextId){log('story','Dead end — residential streets that way.');return;}
+  var ns=getSpot(nextId);
+  if(!canAccess(ns)){log('warn','Need '+ns.repNeeded+' REP for '+ns.name+'. You have '+Math.floor(skater.rep)+'.');return;}
+  skater.stamina=Math.max(0,skater.stamina-5);currentSpot=nextId;enterSpot(nextId);
+}
+
+function enterSpot(id){
+  var sp=getSpot(id);spotsVisited[id]=true;
+  renderMapSpots();updateMoveBtns();renderSpotPanel(sp);updateUI();
+  CREW.forEach(function(f){
+    if(f.where===id&&crewUnlocked.indexOf(f.id)<0){
+      crewUnlocked.push(f.id);log('crew','You met '+f.name+'! '+f.desc);buildCrewList();
+    }
+  });
+  if(sp.isSecret){log('sys','*** SECRET SPOT — Old Church Video. You found it. ***');}
+  else{log('story','Arrived at '+sp.name+'.');}
+  checkRidgecrestUnlock();
+}
+
+function updateMoveBtns(){
+  var conn=CONN[currentSpot]||{};
+  ['n','s','e','w'].forEach(function(d){
+    var btn=document.getElementById('m'+d),nid=conn[d];
+    if(!nid){btn.disabled=true;btn.textContent=(d==='n'?'N':d==='s'?'S':d==='e'?'E':'W');return;}
+    var ns=getSpot(nid);btn.disabled=!canAccess(ns);var nm=ns.name.split(' ')[0];
+    btn.textContent=(d==='n'?'N '+nm:d==='s'?'S '+nm:d==='e'?nm+' E':'W '+nm);
+  });
+}
+
+function checkRidgecrestUnlock(){
+  if(!parkBuilt&&skater.rep>=REP_FOR_PARK&&crewUnlocked.length>=4){
+    parkBuilt=true;clearInterval(gameLoop);
+    var t="After years of grinding every curb in the neighborhood and running from every cop in Webster...\n\nRob and Shawn walked into the town parks committee meeting and laid it out. The scene is real. The kids are here. Build the park.\n\nThe town approved it.\n\nRidgecrest Recreation Center Lot is becoming a real, concrete, fully-legal skate park.\n\nThey broke ground last week. It opens today.";
+    document.getElementById('ru-text').textContent=t;
+    document.getElementById('ridgecrest-unlock').style.display='flex';
+    log('win','RIDGECREST SKATE PARK IS BUILT. You earned this.');
+  }
+}
+
+function finishUnlock(){
+  document.getElementById('ridgecrest-unlock').style.display='none';
+  currentSpot='ridgecrest-park';
+  gameLoop=setInterval(function(){
+    gameTime.m+=5;if(gameTime.m>=60){gameTime.m=0;gameTime.h++;}if(gameTime.h>=24)gameTime.h=0;
+    if(skater.stamina<skater.maxStamina)skater.stamina=Math.min(skater.maxStamina,skater.stamina+1);
+    if(skater.hype>0)skater.hype=Math.max(0,skater.hype-1);updateUI();
+  },3000);
+  enterSpot('ridgecrest-park');log('sys','The park is yours. You built this.');
+}
+
+function drawArt(key,container){
+  container.innerHTML='';
+  var colors={mall:'#c0392b',video:'#8e44ad',pizza:'#c0392b',gas:'#e67e22',park:'#27ae60',school:'#e8372a',xerox:'#9b59b6',cvs:'#e74c3c',shop:'#27ae60',apartments:'#e67e22',nursing:'#2a6dd9',wegmans:'#27ae60','ridgecrest-lot':'#27ae60',skatepark:'#27ae60'};
+  var labels={mall:'OLD CHURCH SKATES',video:'OLD CHURCH VIDEO',pizza:"MARK'S PIZZA",gas:'GAS STATION',park:'NEIGHBORHOOD PARK',school:'SPRY MIDDLE SCHOOL',xerox:'XEROX FCU',cvs:'CVS PHARMACY',shop:'SPOKES AND WHEELS',apartments:"DAVE'S APARTMENTS",nursing:'MAPLEWOOD NURSING HOME',wegmans:'WEGMANS LOADING DOCK','ridgecrest-lot':'RIDGECREST THE LOT',skatepark:'RIDGECREST SKATE PARK'};
+  var icons={mall:'&#x1F6CD;',video:'&#x1F4FC;',pizza:'&#x1F355;',gas:'&#x26FD;',park:'&#x1F333;',school:'&#x1F3EB;',xerox:'&#x1F3E6;',cvs:'&#x1F48A;',shop:'&#x1F6B2;',apartments:'&#x1F3E2;',nursing:'&#x1F3E5;',wegmans:'&#x1F6D2;','ridgecrest-lot':'&#x1F3EB;',skatepark:'&#x1F6F9;'};
+  var col=colors[key]||'#555',lbl=labels[key]||key,icn=icons[key]||'&#x1F4CD;';
+  var div=document.createElement('div');
+  div.style.cssText='width:100%;height:100%;background:#0e0e18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid '+col+'44;';
+  div.innerHTML='<div style="font-size:2.8rem;line-height:1">'+icn+'</div><div style="font-size:.65rem;color:'+col+';font-family:monospace;font-weight:bold;letter-spacing:2px;text-align:center;padding:0 8px">'+lbl+'</div>';
+  container.appendChild(div);
+}
+
+function renderSpotPanel(sp){
+  document.getElementById('spot-name').textContent=sp.name;
+  var badge=document.getElementById('spot-badge');badge.textContent=sp.type;badge.className='badge '+sp.badge;
+  drawArt(sp.art,document.getElementById('spot-art'));
+  document.getElementById('spot-desc').textContent=sp.desc;
+  var sc={safe:'safe',warn:'warn',danger:'danger'};
+  document.getElementById('spot-meta').innerHTML=
+    '<div class="mr"><span class="ml">Cops:</span><span class="mv '+(sc[sp.safety]||'')+'">'+sp.safetyTxt+'</span></div>'+
+    '<div class="mr"><span class="ml">Terrain:</span><span class="mv">'+sp.terrain+'</span></div>'+
+    (sp.repNeeded>0&&!sp.unlockOnly?'<div class="mr"><span class="ml">REP req:</span><span class="mv">'+(skater.rep>=sp.repNeeded?'<span style="color:#27ae60">Unlocked</span>':sp.repNeeded+' needed')+'</span></div>':'');
+  var acts=document.getElementById('spot-acts');acts.innerHTML='';
+  if(sp.isSecret){
+    var vb=document.createElement('button');vb.className='spbtn primary';vb.textContent='Grab Soda (50c)';
+    vb.onclick=function(){if(skater.cash<1){log('warn','You are broke. Even 50 cents is out of reach.');return;}skater.cash--;skater.stamina=Math.min(skater.maxStamina,skater.stamina+30);log('win','50-cent soda from Old Church Video. Cold and perfect. +30 STA.');updateUI();};
+    acts.appendChild(vb);
+  }
+  if(sp.isFood){var fb=document.createElement('button');fb.className='spbtn primary';fb.textContent='Fuel Up';fb.onclick=function(){doFuel(sp);};acts.appendChild(fb);}
+  var sb=document.createElement('button');sb.className='spbtn '+(sp.isFood||sp.isSecret?'':'primary');sb.textContent='Skate Here';
+  sb.onclick=function(){doSkateSession(sp);};acts.appendChild(sb);
+  if(sp.hasComp){var cb=document.createElement('button');cb.className='spbtn';cb.textContent='Contest';cb.onclick=function(){startComp(sp);};acts.appendChild(cb);}
+  var rb=document.createElement('button');rb.className='spbtn';rb.textContent='Rest';rb.onclick=doRest;acts.appendChild(rb);
+}
+
+function doFuel(sp){
+  var cost=sp.id==='marks-pizza'?4:3;
+  if(skater.cash<cost){log('warn','Need $'+cost+' to fuel up.');return;}
+  skater.cash-=cost;var gain=sp.id==='marks-pizza'?40:28;
+  skater.stamina=Math.min(skater.maxStamina,skater.stamina+gain);
+  log('crew',(sp.id==='marks-pizza'?"Mark's pizza":"Gas station grub")+': +'+gain+' stamina. -$'+cost+'.');
+  if(sp.hasEvent&&Math.random()<sp.eventChance){var evPool=EVENTS[sp.id];if(evPool&&evPool.length)setTimeout(function(){showEvent(evPool[Math.floor(Math.random()*evPool.length)]);},300);}
+  updateUI();
+}
+
+function doSkateSession(sp){
+  if(sp.isSecret){
+    log('story','You attempt a kickflip in the narrow aisle between the VHS shelves. You land it. The counter guy does not look up.');
+    skater.tricksLanded++;skater.rep+=5;skater.hype=Math.min(skater.maxHype,skater.hype+10);skater.xp+=8;
+    var evPool=EVENTS[sp.id];if(evPool&&evPool.length)setTimeout(function(){showEvent(evPool[Math.floor(Math.random()*evPool.length)]);},300);
+    checkLevelUp();updateUI();return;
+  }
+  if(skater.stamina<10){log('warn','Too tired. Rest or fuel up first.');return;}
+  var stamCost=8+Math.floor(Math.random()*8);skater.stamina=Math.max(0,skater.stamina-stamCost);
+  var pool=sp.tricks.concat(TRICKS.slice(0,5)),trick=pool[Math.floor(Math.random()*pool.length)];
+  var landed=Math.random()<(0.48+skater.trickLevel*0.06+skater.hype*0.003);
+  if(landed){
+    skater.tricksLanded++;
+    var rg=(sp.repGain+(skater.localLegend||0))*(1+skater.hype/100)*0.5;
+    skater.rep=Math.min(skater.maxRep,skater.rep+rg);
+    skater.hype=Math.min(skater.maxHype,skater.hype+(8*(skater.hypeMult||1)));
+    var cash=Math.round((5+Math.random()*12)*(skater.cashMult||1));
+    skater.cash+=cash;skater.xp+=12;
+    log('trick','LANDED: '+trick+' — '+COMPLIMENTS[Math.floor(Math.random()*COMPLIMENTS.length)]+' (+$'+cash+')');
+  }else{
+    var bails=['Slammed hard','Caught a wheel','Rolled the ankle a little','Went over the bars'];
+    skater.stamina-=8;skater.hype=Math.max(0,skater.hype-5);skater.xp+=4;
+    log('warn','BAILED: '+trick+' — '+bails[Math.floor(Math.random()*bails.length)]+'. Get up.');
+  }
+  if(sp.hasEvent&&Math.random()<(sp.eventChance||0.25)){var evPool=EVENTS[sp.id];if(evPool&&evPool.length)setTimeout(function(){showEvent(evPool[Math.floor(Math.random()*evPool.length)]);},350);}
+  if(sp.hasCops&&Math.random()<0.5)setTimeout(function(){startCopChase(sp.id);},500);
+  checkLevelUp();updateUI();checkRidgecrestUnlock();
+}
+
+function doRest(){
+  var gain=Math.round(skater.maxStamina*0.3);skater.stamina=Math.min(skater.maxStamina,skater.stamina+gain);
+  skater.hype=Math.max(0,skater.hype-8);gameTime.m+=30;if(gameTime.m>=60){gameTime.m-=60;gameTime.h++;}
+  log('story','Sat on a curb, caught your breath. +'+gain+' stamina.');updateUI();
+}
+
+function showEvent(ev){
+  document.getElementById('ei').innerHTML=ev.icon;document.getElementById('et').textContent=ev.title;document.getElementById('ed').textContent=ev.desc;
+  var w=document.getElementById('ec');w.innerHTML='';
+  ev.choices.forEach(function(ch){var b=document.createElement('button');b.className='ech '+(ch.cls||'');b.textContent=ch.l;b.onclick=ch.action;w.appendChild(b);});
+  document.getElementById('ev-overlay').style.display='flex';
+}
+function closeEvent(){document.getElementById('ev-overlay').style.display='none';updateUI();}
+
+var CHASE_DESCS={
+  'spry-middle':'Webster PD runs a routine patrol past Spry Middle School. The officer clocked you on the 4-stair. He is out of the car. Get to Schlegel Road before he radios it in.',
+  'cvs':'The CVS pharmacist called it in. A Webster PD unit was already on Ridge Road. Push down the alley and get to the bike path.',
+  'default':'A Webster PD cruiser rolled past and the officer made eye contact. He is making a U-turn. Push hard and cut through the neighborhood.'
+};
+
+function startCopChase(spotId){
+  closeEvent();copChaseData={skaterPos:20,copPos:5,active:true,interval:null};
+  document.getElementById('chase-desc').textContent=CHASE_DESCS[spotId]||CHASE_DESCS['default'];
+  document.getElementById('cop-chase').style.display='flex';updateChaseUI();
+  copChaseData.interval=setInterval(function(){
+    if(!copChaseData.active)return;
+    copChaseData.copPos+=(1.4+skater.rep*0.012);
+    if(copChaseData.copPos>=copChaseData.skaterPos-5){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';caughtByCop();return;}
+    if(copChaseData.skaterPos>=90){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';escapedCop();return;}
+    updateChaseUI();
+  },380);
+  log('cop','COP! GO GO GO!');
+}
+function pumpSkater(){
+  if(!copChaseData.active)return;
+  copChaseData.skaterPos=Math.min(95,copChaseData.skaterPos+(3.5+skater.trickLevel*0.5+(skater.bailBonus||0)*0.15));
+  skater.stamina-=7;
+  if(skater.stamina<=0){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';caughtByCop();return;}
+  updateChaseUI();
+  if(copChaseData.skaterPos>=90){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';escapedCop();}
+  updateUI();
+}
+function bailChase(){
+  clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';
+  skater.stamina-=10;skater.rep=Math.max(0,skater.rep-6);log('cop','Bailed. Left the board and walked. -6 REP.');updateUI();
+}
+function updateChaseUI(){
+  document.getElementById('csk').style.left=copChaseData.skaterPos+'%';
+  document.getElementById('ccop').style.left=Math.min(copChaseData.copPos,88)+'%';
+  var gap=Math.max(0,copChaseData.skaterPos-copChaseData.copPos);
+  document.getElementById('cbi').style.width=Math.min(100,gap*2)+'%';
+  document.getElementById('cdist').textContent=Math.round(gap)+'m';
+}
+function caughtByCop(){
+  skater.rep=Math.max(0,skater.rep-14);skater.cash=Math.max(0,skater.cash-45);skater.stamina-=22;
+  log('cop','BUSTED. Ticket. Board taken. Parents called. -14 REP, -$45.');
+  if(skater.stamina<=0||skater.rep<=0)endGame(false,'Caught one too many times. Grounded. Session over.');updateUI();
+}
+function escapedCop(){
+  skater.rep+=22;skater.hype=Math.min(100,skater.hype+38);skater.cash+=28;
+  log('win','OUTRAN THE COP! Webster legend. +22 REP, +38 HYPE, +$28.');updateUI();
+}
+
+function startComp(sp){
+  document.getElementById('comp-title').textContent='CONTEST — '+sp.name;
+  var content=document.getElementById('comp-content');content.innerHTML='';
+  var rivals=shuffle(RIVALS).slice(0,3);
+  var runDiv=document.createElement('div');runDiv.className='comprun';
+  runDiv.innerHTML='<div style="font-size:.74rem;color:#666;margin-bottom:4px">Pick 3 tricks:</div>';
+  var pool=(sp.tricks||TRICKS).concat(TRICKS.slice(0,6)).slice(0,8),picked=[];
+  pool.forEach(function(t){
+    var b=document.createElement('button');b.className='spbtn';b.style.width='100%';b.style.marginBottom='3px';b.textContent=t;
+    b.onclick=function(){if(picked.indexOf(t)<0&&picked.length<3){picked.push(t);b.style.borderColor='#f5c518';b.style.color='#f5c518';if(picked.length===3)document.getElementById('runbtn').disabled=false;}};
+    runDiv.appendChild(b);
+  });
+  var rivalDiv=document.createElement('div');
+  rivalDiv.innerHTML='<div style="font-size:.68rem;color:#666;margin-top:6px;margin-bottom:3px">RIVALS</div>';
+  rivals.forEach(function(r){var row=document.createElement('div');row.className='rrow';row.innerHTML='<span>'+r.name+' ('+r.style+')</span><span style="color:#444">???</span>';rivalDiv.appendChild(row);});
+  content.appendChild(runDiv);content.appendChild(rivalDiv);
+  var btns=document.getElementById('comp-btns');btns.innerHTML='';
+  var go=document.createElement('button');go.id='runbtn';go.className='spbtn primary';go.textContent='Drop In';go.disabled=true;
+  go.onclick=function(){runComp(rivals,picked,sp,rivalDiv);};
+  var no=document.createElement('button');no.className='spbtn';no.textContent='Not today';no.onclick=function(){document.getElementById('comp-overlay').style.display='none';};
+  btns.appendChild(go);btns.appendChild(no);document.getElementById('comp-overlay').style.display='flex';
+}
+function runComp(rivals,tricks,sp,rivalDiv){
+  document.getElementById('runbtn').disabled=true;var myScore=0;
+  tricks.forEach(function(t){
+    if(Math.random()<0.45+skater.trickLevel*0.07+skater.hype*0.004){var pts=18+Math.round(Math.random()*32)+(skater.compBonus||0);myScore+=pts;log('trick',t+' — '+pts+' pts');}
+    else{log('warn',t+' — SLAMMED');}
+  });
+  var scores=[{name:skater.name+' (YOU)',score:myScore}];
+  rivals.forEach(function(r){scores.push({name:r.name,score:r.base+Math.round(Math.random()*42)-10});});
+  scores.sort(function(a,b){return b.score-a.score;});
+  var place=1;for(var i=0;i<scores.length;i++)if(scores[i].name.indexOf('YOU')>=0){place=i+1;break;}
+  rivalDiv.innerHTML='<div style="font-size:.68rem;color:#666;margin-top:6px;margin-bottom:3px">FINAL SCORES</div>';
+  scores.forEach(function(s,i){var me=s.name.indexOf('YOU')>=0;var row=document.createElement('div');row.className='rrow';row.innerHTML='<span style="color:'+(me?'#f5c518':'#bbb')+'">'+(i+1)+'. '+s.name+'</span><span style="color:'+(me?'#f5c518':'#555')+'">'+s.score+'</span>';rivalDiv.appendChild(row);});
+  var prizes=[150,75,30,10],repP=[40,20,10,5],pl=Math.min(place-1,3);
+  skater.cash+=prizes[pl];skater.rep+=repP[pl];if(place===1)skater.trophies++;
+  log('win',(place===1?'WON THE COMP!':'Placed '+['1st','2nd','3rd','4th'][pl]+'.')+' Score:'+myScore+'. +$'+prizes[pl]+', +'+repP[pl]+' REP.');
+  document.getElementById('comp-btns').innerHTML='<button class="spbtn primary" onclick="document.getElementById(\'comp-overlay\').style.display=\'none\';updateUI()">Done</button>';
+  checkLevelUp();updateUI();
+}
+
+function checkLevelUp(){if(skater.xp>=xpNeeded){skater.xp-=xpNeeded;skater.level++;xpNeeded=Math.round(xpNeeded*1.5);triggerLevelUp();}}
+function triggerLevelUp(){
+  document.getElementById('lu-msg').textContent=skater.name+' — Level '+skater.level+'! Pick an upgrade:';
+  var w=document.getElementById('upg-row');w.innerHTML='';
+  shuffle(UPGRADES).slice(0,3).forEach(function(u){
+    var b=document.createElement('button');b.className='ubtn';
+    b.innerHTML='<strong>'+u.n+'</strong><br><small style="color:#666">'+u.d+'</small>';
+    b.onclick=function(){u.a();document.getElementById('lu-overlay').style.display='none';log('win','Upgrade: '+u.n);updateUI();};
+    w.appendChild(b);
+  });
+  document.getElementById('lu-overlay').style.display='flex';
+}
+
+function updateUI(){
+  if(!skater)return;
+  setBar('rep-bar',skater.rep,skater.maxRep);setBar('sta-bar',skater.stamina,skater.maxStamina);setBar('hyp-bar',skater.hype,skater.maxHype);
+  setText('rep-txt',Math.floor(skater.rep));setText('sta-txt',Math.floor(skater.stamina));setText('hyp-txt',Math.floor(skater.hype));
+  setText('cash-disp','$'+skater.cash);setText('trophies-disp',skater.trophies);setText('tricks-disp',skater.tricksLanded);
+  var h=gameTime.h,ap=h>=12?'PM':'AM',h12=h%12||12,ms=gameTime.m<10?'0'+gameTime.m:''+gameTime.m;
+  setText('time-disp',h12+':'+ms+' '+ap);
+  if(!parkBuilt){var prog=Math.floor((skater.rep/REP_FOR_PARK)*100);document.getElementById('style-disp').textContent=window._style+' | Park: '+Math.min(100,prog)+'% | Crew: '+crewUnlocked.length+'/4 needed';}
+  else{document.getElementById('style-disp').textContent=window._style+' | RIDGECREST IS OPEN';}
+  renderMapSpots();updateMoveBtns();
+}
+function setBar(id,v,max){var e=document.getElementById(id);if(e)e.style.width=Math.max(0,Math.min(100,(v/max)*100))+'%';}
+function setText(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+
+function buildCrewList(){
+  var fl=document.getElementById('crew-list');fl.innerHTML='';
+  if(!crewUnlocked.length){fl.innerHTML='<div class="cc">No crew yet</div>';return;}
+  CREW.forEach(function(f){var c=document.createElement('div');c.className='cc'+(crewUnlocked.indexOf(f.id)>=0?' on':'');c.textContent=crewUnlocked.indexOf(f.id)>=0?f.name:'?';c.title=f.desc;fl.appendChild(c);});
+}
+
+function log(type,msg){
+  var sc=document.getElementById('log-scroll');var p=document.createElement('p');p.className='ll '+type;p.textContent=msg;
+  sc.appendChild(p);sc.scrollTop=sc.scrollHeight;while(sc.children.length>80)sc.removeChild(sc.firstChild);
+}
+
+function endGame(won,msg){
+  clearInterval(gameLoop);document.getElementById('modal-box').className=won?'win':'';
+  setText('mtitle',won?'LEGEND':'SESSION OVER');
+  setText('mmsg',msg+'\n\nStats: '+skater.tricksLanded+' tricks, $'+skater.cash+', '+skater.trophies+' trophies, '+Math.floor(skater.rep)+' REP');
+  document.getElementById('modal-overlay').style.display='flex';
+}
+
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+</script>
+</body>
+</html>
